@@ -26,6 +26,20 @@ sintáctica de la consulta (Su y Wassermann, 2006).
 > motor con puntaje, verificación SQL por gramática, aprendizaje del tráfico normal, reporte, ejecutor de evaluación
 > con baselines (libinjection y ModSecurity + CRS) e interfaz web local. Evaluado con CSIC 2010.
 
+## Capturas
+
+**Veredicto de cada petición de un log**
+
+![Veredicto de cada petición de un log](docs/img/analysis.png)
+
+**Una petición, etapa por etapa**
+
+![Una petición, etapa por etapa](docs/img/event.png)
+
+**Editor y validación de reglas**
+
+![Editor y validación de reglas](docs/img/rules.png)
+
 ## Uso
 
 ```bash

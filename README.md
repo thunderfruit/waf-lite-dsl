@@ -10,6 +10,20 @@ A small web application firewall and log analyzer with its own rule language, bu
 
 **Status:** v1.0, a course project (Formal Languages and Automata). It analyzes logs and requests offline and in batches; `BLOCK` is a label in the report, it does not stop traffic. Interface and manual are in Spanish.
 
+## Screenshots
+
+**Verdict for each request in a log**
+
+![Verdict for each request in a log](docs/img/analysis.png)
+
+**One request, stage by stage**
+
+![One request, stage by stage](docs/img/event.png)
+
+**Rule editor and validation**
+
+![Rule editor and validation](docs/img/rules.png)
+
 ## Features
 
 - Analyzes access logs (combined and common formats) and raw HTTP requests, including POST parameters.
