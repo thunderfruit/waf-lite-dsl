@@ -1,0 +1,11 @@
+# WAF-Lite sample rules (hand-written, for golden tests UT-PAR-003 and IT-001..IT-004).
+# The exact syntax is defined in docs/05-gramaticas-y-tokens.md; update this file if it changes.
+
+alert http any -> any (msg:"SQLi union select"; uri contains "union select" nocase; score:5; id:1001;)
+alert http any -> any (msg:"SQLi tautology"; uri contains "' or 1=1" nocase; score:4; id:1002;)
+alert http any -> any (msg:"XSS script tag"; uri contains "<script" nocase; score:5; id:2001;)
+alert http any -> any (msg:"Path traversal"; uri contains "../"; score:3; id:3001;)
+alert http 10.0.0.0/8 -> any:80 (msg:"Scanner user agent"; user_agent contains "sqlmap" nocase; score:2; id:4001;)
+
+# Grammar-based SQL injection check on every parameter value (RF-09)
+alert http any -> any (msg:"SQL structure change"; sqlcheck; score:5; id:5001;)

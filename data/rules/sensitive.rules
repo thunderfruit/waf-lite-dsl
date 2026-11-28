@@ -1,0 +1,46 @@
+# WAF-Lite default rule set used in experiment E1. Each pattern has a uri rule and a param rule,
+# because POST bodies are only visible as parameters. Scores: 5 = strong signal, 3 = weak signal.
+
+# SQL injection (keyword signatures)
+alert http any -> any (msg:"SQLi union select (uri)"; uri contains "union select" nocase; score:5; id:1001;)
+alert http any -> any (msg:"SQLi union select (param)"; param contains "union select" nocase; score:5; id:1002;)
+alert http any -> any (msg:"SQLi tautology (uri)"; uri contains "' or 1=1" nocase; score:5; id:1003;)
+alert http any -> any (msg:"SQLi tautology (param)"; param contains "' or 1=1" nocase; score:5; id:1004;)
+alert http any -> any (msg:"SQLi quote or quote (param)"; param contains "' or '" nocase; score:5; id:1005;)
+alert http any -> any (msg:"SQLi drop table (param)"; param contains "drop table" nocase; score:5; id:1006;)
+alert http any -> any (msg:"SQLi drop table (uri)"; uri contains "drop table" nocase; score:5; id:1007;)
+
+# Cross-site scripting
+alert http any -> any (msg:"XSS script tag (uri)"; uri contains "<script" nocase; score:5; id:2001;)
+alert http any -> any (msg:"XSS script tag (param)"; param contains "<script" nocase; score:5; id:2002;)
+alert http any -> any (msg:"XSS event handler (uri)"; uri contains "onerror=" nocase; score:5; id:2003;)
+alert http any -> any (msg:"XSS event handler (param)"; param contains "onerror=" nocase; score:5; id:2004;)
+alert http any -> any (msg:"XSS onload handler (param)"; param contains "onload=" nocase; score:5; id:2005;)
+alert http any -> any (msg:"XSS javascript scheme (param)"; param contains "javascript:" nocase; score:5; id:2006;)
+
+# Path traversal
+alert http any -> any (msg:"Path traversal (uri)"; uri contains "../"; score:5; id:3001;)
+alert http any -> any (msg:"Path traversal (param)"; param contains "../"; score:5; id:3002;)
+alert http any -> any (msg:"Path traversal, doubled (param)"; param contains "....//"; score:5; id:3003;)
+
+# Scanners
+alert http any -> any (msg:"Scanner user agent"; user_agent contains "sqlmap" nocase; score:3; id:4001;)
+alert http any -> any (msg:"Scanner user agent"; user_agent contains "nikto" nocase; score:3; id:4002;)
+
+# Grammar-based SQL injection check on every parameter
+alert http any -> any (msg:"SQL structure change"; sqlcheck; freetext:"nombre,apellidos,direccion,ciudad,provincia"; score:6; id:5001;)
+
+# CRLF injection (header splitting): a line break inside a decoded value, even if it arrived double-encoded
+alert http any -> any (msg:"CRLF injection (uri)"; uri contains "\n"; score:5; id:7001;)
+alert http any -> any (msg:"CRLF injection (param)"; param contains "\n"; score:5; id:7002;)
+
+# Server-side include and sensitive file read (OS command injection payloads)
+alert http any -> any (msg:"SSI directive (uri)"; uri contains "<!--#"; score:5; id:8001;)
+alert http any -> any (msg:"SSI directive (param)"; param contains "<!--#"; score:5; id:8002;)
+alert http any -> any (msg:"Sensitive file read (uri)"; uri contains "/etc/passwd"; score:5; id:8003;)
+alert http any -> any (msg:"Sensitive file read (param)"; param contains "/etc/passwd"; score:5; id:8004;)
+
+# Allowlist: unknown path, unusual method or unknown parameter. Needs --learn; without training it never fires.
+alert http any -> any (msg:"Outside the learned traffic profile"; allowlist; score:3; id:6001;)
+# Value profile: a known parameter with a character it never carried in normal traffic. Needs --learn.
+alert http any -> any (msg:"Unseen character in a known parameter"; valueprofile; score:3; id:6002;)

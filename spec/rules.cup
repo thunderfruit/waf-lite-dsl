@@ -1,0 +1,99 @@
+/*
+ * rules.cup - LALR grammar for the WAF-Lite rule language (RF-02, RF-03). EBNF: docs/05-gramaticas-y-tokens.md.
+ *
+ * The build sets package waflite.parser, class RulesParser, symbols RulesSym, and expects 0 conflicts.
+ * Option names and types are checked later (waflite.semantic), so this grammar stays small.
+ */
+import java_cup.runtime.Symbol;
+import java.util.ArrayList;
+import java.util.List;
+import waflite.ast.*;
+import waflite.parser.SymbolNames;
+
+parser code {:
+  public final List<Diagnostic> errors = new ArrayList<>();
+
+  @Override
+  public void syntax_error(Symbol cur) {
+    StringBuilder expected = new StringBuilder();
+    for (int id = 2; id < RulesSym.terminalNames.length; id++) {
+      if (!accepts(id)) continue;
+      if (expected.length() > 0) expected.append(", ");
+      expected.append(SymbolNames.name(id));
+    }
+    String found = cur.sym == EOF_sym() ? "end of file" : SymbolNames.name(cur.sym);
+    int line = cur.left > 0 ? cur.left : 1;
+    int col = cur.right > 0 ? cur.right : 1;
+    errors.add(new Diagnostic(line, col, "syntax error: found " + found + ", expected one of: " + expected));
+  }
+
+  /** True if terminal t can be shifted from the current stack, after applying any default reductions. */
+  private boolean accepts(int t) {
+    java.util.ArrayList<Integer> st = new java.util.ArrayList<>();
+    for (int i = 0; i < stack.size(); i++) st.add(((Symbol) stack.elementAt(i)).parse_state);
+    while (true) {
+      int act = get_action(st.get(st.size() - 1), t);
+      if (act > 0) return true;
+      if (act == 0) return false;
+      int prod = -act - 1;
+      for (int i = 0; i < production_table()[prod][1]; i++) st.remove(st.size() - 1);
+      st.add((int) get_reduce(st.get(st.size() - 1), production_table()[prod][0]));
+    }
+  }
+
+  @Override
+  public void unrecovered_syntax_error(Symbol cur) {
+    done_parsing();
+  }
+:};
+
+terminal String ACTION, IPV4, CIDR, STRING, IDENT;
+terminal Long NUMBER;
+terminal ANY, CONTAINS, NOCASE, ARROW, LPAREN, RPAREN, COLON, SEMI;
+
+non terminal RuleFile rule_file;
+non terminal List<Rule> rule_list;
+non terminal Rule rule;
+non terminal Address address;
+non terminal Port port_opt;
+non terminal List<Option> option_list;
+non terminal Option option;
+non terminal Boolean nocase_opt;
+
+start with rule_file;
+
+rule_file ::= rule_list:l            {: RESULT = new RuleFile(l); :}
+            |                        {: RESULT = new RuleFile(new ArrayList<>()); :}
+            ;
+
+rule_list ::= rule:r                 {: RESULT = new ArrayList<>(); RESULT.add(r); :}
+            | rule_list:l rule:r     {: l.add(r); RESULT = l; :}
+            ;
+
+rule ::= ACTION:a IDENT:p address:s port_opt:sp ARROW address:d port_opt:dp LPAREN option_list:o RPAREN
+         {: RESULT = new Rule(Action.valueOf(a.toUpperCase()), p, s, sp, d, dp, o, aleft, aright); :}
+       ;
+
+address ::= ANY:a     {: RESULT = Address.any(aleft, aright); :}
+          | IPV4:a    {: RESULT = new Address(Address.Kind.IPV4, a, aleft, aright); :}
+          | CIDR:a    {: RESULT = new Address(Address.Kind.CIDR, a, aleft, aright); :}
+          ;
+
+port_opt ::=                        {: RESULT = null; :}
+           | COLON NUMBER:n         {: RESULT = new Port(n, nleft, nright); :}
+           | COLON ANY              {: RESULT = null; :}
+           ;
+
+option_list ::= option:o SEMI                  {: RESULT = new ArrayList<>(); RESULT.add(o); :}
+              | option_list:l option:o SEMI    {: l.add(o); RESULT = l; :}
+              ;
+
+option ::= IDENT:n COLON STRING:v                {: RESULT = new Option.StringOption(n, v, nleft, nright); :}
+         | IDENT:n COLON NUMBER:v                {: RESULT = new Option.NumberOption(n, v, nleft, nright); :}
+         | IDENT:n CONTAINS STRING:v nocase_opt:c {: RESULT = new Option.Condition(n, "contains", v, c, nleft, nright); :}
+         | IDENT:n                               {: RESULT = new Option.FlagOption(n, nleft, nright); :}
+         ;
+
+nocase_opt ::=           {: RESULT = false; :}
+             | NOCASE    {: RESULT = true; :}
+             ;

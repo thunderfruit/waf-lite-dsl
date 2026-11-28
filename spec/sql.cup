@@ -1,0 +1,88 @@
+/*
+ * sql.cup - LALR grammar for the SQL subset, MySQL style (RF-08, RF-09).
+ *
+ * Subset: SELECT (with UNION, WHERE, ORDER BY, LIMIT), INSERT, UPDATE, DELETE, DROP TABLE, stacked queries.
+ * The build sets package waflite.sql, class SqlParser, symbols SqlSym, and expects 0 conflicts.
+ * The grammar only decides "is this a valid query"; the injection check (SqlInjectionCheck) uses the
+ * token offsets to see whether the user value stayed inside one token.
+ */
+
+parser code {:
+  /** Set by syntax_error; the check treats any value as "does not parse". */
+  public boolean failed = false;
+
+  @Override
+  public void syntax_error(java_cup.runtime.Symbol s) { failed = true; }
+
+  @Override
+  public void unrecovered_syntax_error(java_cup.runtime.Symbol s) { failed = true; done_parsing(); }
+:};
+
+terminal SELECT, INSERT, INTO, VALUES, UPDATE, SET, DELETE, DROP, TABLE, FROM, WHERE, UNION, ALL, ORDER, BY,
+         LIMIT, AND, OR, NOT, LIKE, IN, IS, NULL;
+terminal EQ, NE, LE, GE, LT, GT, PLUS, MINUS, STAR, SLASH, LPAREN, RPAREN, COMMA, SEMI, DOT;
+terminal NUMBER, STRING, IDENT, UMINUS;
+
+non terminal program, stmt_list, stmt, select, select_core, select_list, from_opt, where_opt, order_opt, limit_opt,
+             insert, update, delete, drop, assign_list, assign, expr_list, expr, name, col_list_opt;
+
+precedence left OR;
+precedence left AND;
+precedence right NOT;
+precedence nonassoc EQ, NE, LT, GT, LE, GE, LIKE, IN, IS;
+precedence left PLUS, MINUS;
+precedence left STAR, SLASH;
+precedence right UMINUS;
+
+start with program;
+
+program   ::= stmt_list | stmt_list SEMI ;
+stmt_list ::= stmt | stmt_list SEMI stmt ;
+stmt      ::= select | insert | update | delete | drop ;
+
+select      ::= select_core
+              | select UNION select_core
+              | select UNION ALL select_core ;
+select_core ::= SELECT select_list from_opt where_opt order_opt limit_opt ;
+select_list ::= STAR | expr_list ;
+from_opt    ::= | FROM name ;
+where_opt   ::= | WHERE expr ;
+order_opt   ::= | ORDER BY expr_list ;
+limit_opt   ::= | LIMIT NUMBER ;
+
+insert ::= INSERT INTO name col_list_opt VALUES LPAREN expr_list RPAREN ;
+col_list_opt ::= | LPAREN expr_list RPAREN ;
+update ::= UPDATE name SET assign_list where_opt ;
+assign_list ::= assign | assign_list COMMA assign ;
+assign ::= name EQ expr ;
+delete ::= DELETE FROM name where_opt ;
+drop   ::= DROP TABLE name ;
+
+name ::= IDENT | IDENT DOT IDENT ;
+
+expr_list ::= expr | expr_list COMMA expr ;
+expr ::= expr OR expr
+       | expr AND expr
+       | NOT expr
+       | expr EQ expr
+       | expr NE expr
+       | expr LT expr
+       | expr GT expr
+       | expr LE expr
+       | expr GE expr
+       | expr LIKE expr
+       | expr IN LPAREN expr_list RPAREN
+       | expr IS NULL
+       | expr IS NOT NULL
+       | expr PLUS expr
+       | expr MINUS expr
+       | expr STAR expr
+       | expr SLASH expr
+       | MINUS expr %prec UMINUS
+       | LPAREN expr RPAREN
+       | IDENT LPAREN RPAREN
+       | IDENT LPAREN expr_list RPAREN
+       | NUMBER
+       | STRING
+       | NULL
+       | name ;

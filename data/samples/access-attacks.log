@@ -1,0 +1,7 @@
+10.0.0.66 - - [20/Oct/2026:11:00:01 -0500] "GET /products.php?id=1%27%20UNION%20SELECT%20username,password%20FROM%20users--%20 HTTP/1.1" 200 4100 "-" "sqlmap/1.8"
+10.0.0.66 - - [20/Oct/2026:11:00:03 -0500] "GET /products.php?id=1%27%20or%201=1--%20 HTTP/1.1" 200 9800 "-" "sqlmap/1.8"
+10.0.0.66 - - [20/Oct/2026:11:00:05 -0500] "GET /products.php?id=1/**/UnIoN/**/SeLeCt/**/1,2 HTTP/1.1" 200 4100 "-" "Mozilla/5.0"
+10.0.0.67 - - [20/Oct/2026:11:00:08 -0500] "GET /search.php?q=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1" 200 2300 "-" "Mozilla/5.0"
+10.0.0.67 - - [20/Oct/2026:11:00:11 -0500] "GET /download.php?file=../../../../etc/passwd HTTP/1.1" 404 196 "-" "curl/8.5.0"
+10.0.0.68 - - [20/Oct/2026:11:00:14 -0500] "GET /products.php?id=1;DROP%20TABLE%20users HTTP/1.1" 500 0 "-" "Mozilla/5.0"
+this line is malformed on purpose

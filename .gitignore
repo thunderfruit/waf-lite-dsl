@@ -1,0 +1,29 @@
+# Build output
+target/
+out/
+*.class
+
+# Datasets: never commit them (see data/datasets/README.md)
+data/datasets/*
+!data/datasets/README.md
+*.pcap
+*.pcap_ISCX
+*.zip
+*.tar.gz
+
+# Evaluation results
+results/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Planning docs and Claude files: local only, not part of the product
+docs/
+CLAUDE.md
+.claude/
+dist/
+__pycache__/
+*.pyc
